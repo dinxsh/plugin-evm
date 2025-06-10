@@ -6,7 +6,7 @@
       "dependencies": {
         "@elizaos/core": "^1.0.0",
         "@lifi/data-types": "5.15.5",
-        "@lifi/sdk": "^3.7.3",
+        "@lifi/sdk": "^3.7.9",
         "@lifi/types": "^17.16.0",
         "bs58": "^6.0.0",
         "tsup": "8.3.5",
@@ -34,7 +34,7 @@
 
     "@babel/runtime": ["@babel/runtime@7.27.3", "", {}, "sha512-7EYtGezsdiDMyY80+65EzwiGmcJqpmcZCojSXaRgdrBaGtWTgDZKq69cPIVped6MkIM78cTQ2GOiEYjwOlG4xw=="],
 
-    "@bigmi/core": ["@bigmi/core@0.3.0", "", { "dependencies": { "@noble/hashes": "^1.8.0", "bech32": "^2.0.0", "bitcoinjs-lib": "^7.0.0-rc.0", "bs58": "^6.0.0", "eventemitter3": "^5.0.1", "zustand": "^5.0.5" } }, "sha512-aDnB8IGRDmbccW/htIeemO6U1bbs9FR5hLR0Hjs9Xzj4DUXsgZx4fJAsA2JTQEyIRh5HvKJu68effCGH+K4RGg=="],
+    "@bigmi/core": ["@bigmi/core@0.3.1", "", { "dependencies": { "@noble/hashes": "^1.8.0", "bech32": "^2.0.0", "bitcoinjs-lib": "^7.0.0-rc.0", "bs58": "^6.0.0", "eventemitter3": "^5.0.1", "zustand": "^5.0.5" } }, "sha512-KU2KZJmyHPtw7m9sTfOWZ2gQaE8iONpLajmh4gCZfscZIRiL1LddqWkLuFIoFNfY0jbJmvqX46leLUw5YIOVDw=="],
 
     "@cfworker/json-schema": ["@cfworker/json-schema@4.1.1", "", {}, "sha512-gAmrUZSGtKc3AiBL71iNWxDsyUC5uMaKKGdvzYsBoTW/xi42JQHl7eKV2OYzCUqvc+D2RCcf7EXY2iCyFIk6og=="],
 
@@ -190,7 +190,7 @@
 
     "@lifi/data-types": ["@lifi/data-types@5.15.5", "", { "dependencies": { "@lifi/types": "^v16.2.1" } }, "sha512-nMlXxVZTClaMNS1fty6BV7E+gyKFnOgYAIMQ1kAJLv97TdLWBwQxUVDWPI5zJKKIT/Y14PJ7H6ONx+5Gq0kRGw=="],
 
-    "@lifi/sdk": ["@lifi/sdk@3.7.5", "", { "dependencies": { "@bigmi/core": "^0.3.0", "@lifi/types": "^17.16.0", "@mysten/sui": "^1.30.1", "@mysten/wallet-standard": "^0.15.2", "@noble/curves": "^1.9.1", "@solana/wallet-adapter-base": "^0.9.26", "@solana/web3.js": "^1.98.2", "bech32": "^2.0.0", "bitcoinjs-lib": "^7.0.0-rc.0", "bs58": "^6.0.0", "viem": "^2.30.5" } }, "sha512-FoDMZ3scYuF8/CyUu5Cghzynxze7RrSZ4K4j0uOZFPT84GvWMb65XN9sQ94I2dqa9smPKgZsHf8wvR4mb2IoZQ=="],
+    "@lifi/sdk": ["@lifi/sdk@3.7.9", "", { "dependencies": { "@bigmi/core": "^0.3.1", "@lifi/types": "^17.16.0", "@mysten/sui": "^1.30.1", "@mysten/wallet-standard": "^0.15.2", "@noble/curves": "^1.9.1", "@solana/wallet-adapter-base": "^0.9.26", "@solana/web3.js": "^1.98.2", "bech32": "^2.0.0", "bitcoinjs-lib": "^7.0.0-rc.0", "bs58": "^6.0.0", "viem": "^2.30.5" } }, "sha512-QPSbUi032SK70h0JZ1yKAUSl5E7K5Ph/7RPXRmGwFzYf8VD712zkvndQCqZefN5I4fl3taw6dMTf1Js3gIEICA=="],
 
     "@lifi/types": ["@lifi/types@17.16.0", "", { "dependencies": { "viem": "^2.24.3" } }, "sha512-jaJ1VGcfWLSjhQN65bIBSGs18K8U98avb8AlFwJvcROk237ueq6lD7Sd0OheAUohodI+v3udZ9KfrBp3SLghig=="],
 
