@@ -202,8 +202,16 @@ export class WalletProvider {
 
 const genChainsFromRuntime = (runtime: IAgentRuntime): Record<string, Chain> => {
   // Get chains from settings - ONLY use configured chains
-  const configuredChains = (runtime?.character?.settings?.chains?.evm as SupportedChain[]) || [];
-
+  const settings = runtime.character?.settings;
+  const configuredChains =
+    typeof settings === 'object' &&
+    settings !== null &&
+    'chains' in settings &&
+    typeof settings.chains === 'object' &&
+    settings.chains !== null &&
+    'evm' in settings.chains
+      ? (settings.chains.evm as SupportedChain[])
+      : [];
   // If no chains are configured, default to mainnet and base
   const chainsToUse = configuredChains.length > 0 ? configuredChains : ['mainnet', 'base'];
 

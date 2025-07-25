@@ -1,4 +1,4 @@
-import type { HandlerCallback, IAgentRuntime, Memory, State } from '@elizaos/core';
+import type { ActionResult, HandlerCallback, IAgentRuntime, Memory, State } from '@elizaos/core';
 import {
   composePromptFromState,
   ModelType,
@@ -634,7 +634,7 @@ export const bridgeAction = {
     state?: State,
     _options?: Record<string, unknown>,
     callback?: HandlerCallback
-  ) => {
+  ): Promise<ActionResult> => {
     const walletProvider = await initWalletProvider(runtime);
     const action = new BridgeAction(walletProvider);
 
@@ -655,6 +655,7 @@ export const bridgeAction = {
       });
 
       const text = `Successfully bridged ${bridgeOptions.amount} tokens from ${bridgeOptions.fromChain} to ${bridgeOptions.toChain}\n\nTransaction Hash: ${bridgeResp.hash}\nGas optimized and monitored throughout the process`;
+      const successText = `✅ Successfully bridged ${bridgeOptions.amount} tokens from ${bridgeOptions.fromChain} to ${bridgeOptions.toChain}\n\nTransaction Hash: ${bridgeResp.hash}\nGas optimized and monitored throughout the process`;
 
       await runtime.createMemory(
         {
@@ -683,12 +684,29 @@ export const bridgeAction = {
           },
         });
       }
-      return true;
+      return {
+        success: true,
+        text: successText,
+        values: {
+          bridgeSucceeded: true,
+          gasOptimized: true,
+        },
+        data: {
+          actionName: 'EVM_BRIDGE_TOKENS',
+          transactionHash: bridgeResp.hash,
+          fromChain: bridgeOptions.fromChain,
+          toChain: bridgeOptions.toChain,
+          token: bridgeOptions.fromToken,
+          amount: bridgeOptions.amount,
+          recipient: bridgeResp.to,
+        },
+      };
     } catch (error) {
-      logger.error(
-        'Error in bridge handler:',
-        error instanceof Error ? error.message : 'Unknown error'
-      );
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      logger.error('Error in bridge handler:', message);
+
+      const failureText = `❌ Bridge failed: ${message}\n\nPlease check your balance, network connectivity, and try again.`;
+      
       if (callback) {
         callback({
           text: `Bridge failed: ${error instanceof Error ? error.message : 'Unknown error'}\n\nPlease check your balance, network connectivity, and try again.`,
@@ -698,7 +716,20 @@ export const bridgeAction = {
           },
         });
       }
-      return false;
+      return {
+        success: false,
+        text: failureText,
+        values: {
+          bridgeSucceeded: false,
+          error: true,
+          errorMessage: message,
+        },
+        data: {
+          actionName: 'EVM_BRIDGE_TOKENS',
+          error: message,
+        },
+        error: error instanceof Error ? error : new Error(String(error)),
+      };
     }
   },
   template: bridgeTemplate,

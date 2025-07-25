@@ -8,6 +8,7 @@ import {
   parseKeyValueXml,
   composePromptFromState,
   elizaLogger,
+  ActionResult,
 } from '@elizaos/core';
 import {
   type Hex,
@@ -218,7 +219,7 @@ export const transferAction: Action = {
     state: State | undefined,
     _options: any,
     callback?: HandlerCallback
-  ) => {
+  ): Promise<ActionResult> => {
     if (!state) {
       state = (await runtime.composeState(message)) as State;
     }
@@ -241,6 +242,10 @@ export const transferAction: Action = {
           ? paramOptions.token.toUpperCase()
           : chainConfig.nativeCurrency.symbol;
 
+      const successText =
+        `✅ Successfully transferred ${paramOptions.amount} ${tokenSymbol} to ${paramOptions.toAddress}\n` +
+        `Transaction Hash: ${transferResp.hash}`;
+
       if (callback) {
         callback({
           text: `Successfully transferred ${paramOptions.amount} ${tokenSymbol} to ${paramOptions.toAddress}\nTransaction Hash: ${transferResp.hash}`,
@@ -254,9 +259,27 @@ export const transferAction: Action = {
           },
         });
       }
-      return true;
+      return {
+        success: true,
+        text: successText,
+        values: {
+          transferSucceeded: true,
+          tokenTransferred: tokenSymbol,
+          recipientAddress: transferResp.to,
+        },
+        data: {
+          actionName: 'EVM_TRANSFER_TOKENS',
+          transactionHash: transferResp.hash,
+          fromAddress: transferResp.from,
+          toAddress: transferResp.to,
+          token: tokenSymbol,
+          amount: paramOptions.amount,
+          chain: paramOptions.fromChain,
+        },
+      };
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
+      const failureText = `❌ Error transferring tokens: ${errorMessage}`;
       console.error('Error during token transfer:', errorMessage);
       if (callback) {
         callback({
@@ -264,7 +287,20 @@ export const transferAction: Action = {
           content: { error: errorMessage },
         });
       }
-      return false;
+      return {
+        success: false,
+        text: failureText,
+        values: {
+          transferSucceeded: false,
+          error: true,
+          errorMessage,
+        },
+        data: {
+          actionName: 'EVM_TRANSFER_TOKENS',
+          error: errorMessage,
+        },
+        error: error instanceof Error ? error : new Error(String(error)),
+      };
     }
   },
   validate: async (runtime: IAgentRuntime) => {
