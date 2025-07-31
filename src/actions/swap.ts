@@ -1,4 +1,4 @@
-import type { HandlerCallback, IAgentRuntime, Memory, State } from '@elizaos/core';
+import type { ActionResult, HandlerCallback, IAgentRuntime, Memory, State } from '@elizaos/core';
 import { ModelType, composePromptFromState, elizaLogger, parseKeyValueXml } from '@elizaos/core';
 import {
   type ExtendedChain,
@@ -718,7 +718,7 @@ export const swapAction = {
     state?: State,
     _options?: any,
     callback?: HandlerCallback
-  ) => {
+  ): Promise<ActionResult> => {
     const walletProvider = await initWalletProvider(runtime);
     const action = new SwapAction(walletProvider);
 
@@ -731,6 +731,8 @@ export const swapAction = {
       const swapOptions = await buildSwapDetails(state, _message, runtime, walletProvider);
 
       const swapResp = await action.swap(swapOptions);
+
+      const successText = `✅ Successfully swapped ${swapOptions.amount} ${swapOptions.fromToken} for ${swapOptions.toToken} on ${swapOptions.chain}\nTransaction Hash: ${swapResp.hash}`;
 
       // Only create success memory and callback after successful swap
       if (callback) {
@@ -747,7 +749,23 @@ export const swapAction = {
         });
       }
 
-      return true;
+      return {
+        success: true,
+        text: successText,
+        values: {
+          swapSucceeded: true,
+          inputToken: swapOptions.fromToken,
+          outputToken: swapOptions.toToken,
+        },
+        data: {
+          actionName: 'EVM_SWAP_TOKENS',
+          transactionHash: swapResp.hash,
+          chain: swapOptions.chain,
+          fromToken: swapOptions.fromToken,
+          toToken: swapOptions.toToken,
+          amount: swapOptions.amount,
+        },
+      };
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.error('Error in swap handler:', errorMessage);
@@ -791,7 +809,20 @@ export const swapAction = {
           },
         });
       }
-      return false;
+      return {
+        success: false,
+        text: `❌ ${userFriendlyMessage}`,
+        values: {
+          swapSucceeded: false,
+          error: true,
+          errorMessage,
+        },
+        data: {
+          actionName: 'EVM_SWAP_TOKENS',
+          error: errorMessage,
+        },
+        error: error instanceof Error ? error : new Error(String(error)),
+      };
     }
   },
   template: swapTemplate,
