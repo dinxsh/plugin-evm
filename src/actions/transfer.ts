@@ -7,19 +7,8 @@ import {
   type State,
   parseKeyValueXml,
   composePromptFromState,
-  elizaLogger,
-  ActionResult,
 } from '@elizaos/core';
-import {
-  type Hex,
-  formatEther,
-  parseEther,
-  parseAbi,
-  encodeFunctionData,
-  parseUnits,
-  type Address,
-} from 'viem';
-import { getToken } from '@lifi/sdk';
+import { type Hex, formatEther, parseEther } from 'viem';
 
 import { type WalletProvider, initWalletProvider } from '../providers/wallet';
 import { transferTemplate } from '../templates';
@@ -30,123 +19,40 @@ export class TransferAction {
   constructor(private walletProvider: WalletProvider) {}
 
   async transfer(params: TransferParams): Promise<Transaction> {
+    // Normalize empty or invalid data field to '0x'
+    if (!params.data || params.data === '0x') {
+      params.data = '0x';
+    } else {
+      // Handle case where template returns 'null' string
+      params.data = (params.data as string) === 'null' ? '0x' : params.data;
+    }
+
     const walletClient = this.walletProvider.getWalletClient(params.fromChain);
 
     if (!walletClient.account) {
       throw new Error('Wallet account is not available');
     }
 
-    const chainConfig = this.walletProvider.getChainConfigs(params.fromChain);
-
     try {
-      let hash: Hex;
-      let to: Address;
-      let value: bigint;
-      let data: Hex;
-
-      // Check if this is a token transfer or native transfer
-      if (
-        params.token &&
-        params.token !== 'null' &&
-        params.token.toUpperCase() !== chainConfig.nativeCurrency.symbol.toUpperCase()
-      ) {
-        // This is an ERC20 token transfer
-        console.log(
-          `Processing ${params.token} token transfer of ${params.amount} to ${params.toAddress}`
-        );
-
-        // First, resolve the token address
-        const tokenAddress = await this.resolveTokenAddress(params.token, chainConfig.id);
-
-        // Check if token was resolved properly
-        if (tokenAddress === params.token && !tokenAddress.startsWith('0x')) {
-          throw new Error(
-            `Token ${params.token} not found on ${params.fromChain}. Please check the token symbol.`
-          );
-        }
-
-        // Get token decimals
-        const decimalsAbi = parseAbi(['function decimals() view returns (uint8)']);
-        const decimals = await this.walletProvider.getPublicClient(params.fromChain).readContract({
-          address: tokenAddress as Address,
-          abi: decimalsAbi,
-          functionName: 'decimals',
-        });
-
-        // Parse amount with correct decimals
-        const amountInTokenUnits = parseUnits(params.amount, decimals);
-
-        // Encode the ERC20 transfer function
-        const transferData = encodeFunctionData({
-          abi: parseAbi(['function transfer(address to, uint256 amount)']),
-          functionName: 'transfer',
-          args: [params.toAddress, amountInTokenUnits],
-        });
-
-        // For token transfers, we send to the token contract with 0 ETH value
-        to = tokenAddress as Address;
-        value = 0n;
-        data = transferData;
-      } else {
-        // This is a native ETH transfer
-        console.log(
-          `Processing native ${chainConfig.nativeCurrency.symbol} transfer of ${params.amount} to ${params.toAddress}`
-        );
-
-        to = params.toAddress;
-        value = parseEther(params.amount);
-        data = params.data || ('0x' as Hex);
-      }
-
-      const transactionParams = {
+      const hash = await walletClient.sendTransaction({
         account: walletClient.account,
-        to,
-        value,
-        data,
+        to: params.toAddress,
+        value: parseEther(params.amount),
+        data: params.data as Hex,
         chain: walletClient.chain,
-      };
-
-      hash = await walletClient.sendTransaction(transactionParams);
-      console.log(`Transaction sent successfully. Hash: ${hash}`);
+      });
 
       return {
         hash,
         from: walletClient.account.address,
-        to: params.toAddress, // Always return the recipient address, not the contract
-        value: value,
-        data: data,
+        to: params.toAddress,
+        value: parseEther(params.amount),
+        data: params.data as Hex,
       };
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       throw new Error(`Transfer failed: ${errorMessage}`);
-    }
-  }
-
-  private async resolveTokenAddress(
-    tokenSymbolOrAddress: string,
-    chainId: number
-  ): Promise<string> {
-    // If it's already a valid address (starts with 0x and is 42 chars), return as is
-    if (tokenSymbolOrAddress.startsWith('0x') && tokenSymbolOrAddress.length === 42) {
-      return tokenSymbolOrAddress;
-    }
-
-    // If it's the zero address (native token), return as is
-    if (tokenSymbolOrAddress === '0x0000000000000000000000000000000000000000') {
-      return tokenSymbolOrAddress;
-    }
-
-    try {
-      // Use LiFi SDK to resolve token symbol to address
-      const token = await getToken(chainId, tokenSymbolOrAddress);
-      return token.address;
-    } catch (error) {
-      elizaLogger.error(
-        `Failed to resolve token ${tokenSymbolOrAddress} on chain ${chainId}:`,
-        error
-      );
-      // If LiFi fails, return original value and let downstream handle the error
-      return tokenSymbolOrAddress;
     }
   }
 }
@@ -183,7 +89,9 @@ const buildTransferDetails = async (
   const parsedXml = parseKeyValueXml(xmlResponse);
 
   if (!parsedXml) {
-    throw new Error('Failed to parse XML response from LLM for transfer details.');
+    throw new Error(
+      'Failed to parse XML response from LLM for transfer details.'
+    );
   }
 
   const transferDetails = parsedXml as unknown as TransferParams;
@@ -211,15 +119,14 @@ const buildTransferDetails = async (
 
 export const transferAction: Action = {
   name: 'EVM_TRANSFER_TOKENS',
-  description:
-    'Transfer native tokens (ETH, BNB, etc.) or ERC20 tokens (USDC, USDT, etc.) between addresses on the same chain',
+  description: 'Transfer tokens between addresses on the same chain',
   handler: async (
     runtime: IAgentRuntime,
     message: Memory,
     state: State | undefined,
     _options: any,
     callback?: HandlerCallback
-  ): Promise<ActionResult> => {
+  ) => {
     if (!state) {
       state = (await runtime.composeState(message)) as State;
     }
@@ -228,58 +135,31 @@ export const transferAction: Action = {
     const action = new TransferAction(walletProvider);
 
     // Compose transfer context
-    const paramOptions = await buildTransferDetails(state, message, runtime, walletProvider);
+    const paramOptions = await buildTransferDetails(
+      state,
+      message,
+      runtime,
+      walletProvider
+    );
 
     try {
       const transferResp = await action.transfer(paramOptions);
-
-      // Determine token symbol for display
-      const chainConfig = walletProvider.getChainConfigs(paramOptions.fromChain);
-      const tokenSymbol =
-        paramOptions.token &&
-        paramOptions.token !== 'null' &&
-        paramOptions.token.toUpperCase() !== chainConfig.nativeCurrency.symbol.toUpperCase()
-          ? paramOptions.token.toUpperCase()
-          : chainConfig.nativeCurrency.symbol;
-
-      const successText =
-        `✅ Successfully transferred ${paramOptions.amount} ${tokenSymbol} to ${paramOptions.toAddress}\n` +
-        `Transaction Hash: ${transferResp.hash}`;
-
       if (callback) {
         callback({
-          text: `Successfully transferred ${paramOptions.amount} ${tokenSymbol} to ${paramOptions.toAddress}\nTransaction Hash: ${transferResp.hash}`,
+          text: `Successfully transferred ${paramOptions.amount} tokens to ${paramOptions.toAddress}\nTransaction Hash: ${transferResp.hash}`,
           content: {
             success: true,
             hash: transferResp.hash,
-            amount: paramOptions.amount,
-            token: tokenSymbol,
+            amount: formatEther(transferResp.value),
             recipient: transferResp.to,
             chain: paramOptions.fromChain,
           },
         });
       }
-      return {
-        success: true,
-        text: successText,
-        values: {
-          transferSucceeded: true,
-          tokenTransferred: tokenSymbol,
-          recipientAddress: transferResp.to,
-        },
-        data: {
-          actionName: 'EVM_TRANSFER_TOKENS',
-          transactionHash: transferResp.hash,
-          fromAddress: transferResp.from,
-          toAddress: transferResp.to,
-          token: tokenSymbol,
-          amount: paramOptions.amount,
-          chain: paramOptions.fromChain,
-        },
-      };
+      return true;
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      const failureText = `❌ Error transferring tokens: ${errorMessage}`;
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       console.error('Error during token transfer:', errorMessage);
       if (callback) {
         callback({
@@ -287,20 +167,7 @@ export const transferAction: Action = {
           content: { error: errorMessage },
         });
       }
-      return {
-        success: false,
-        text: failureText,
-        values: {
-          transferSucceeded: false,
-          error: true,
-          errorMessage,
-        },
-        data: {
-          actionName: 'EVM_TRANSFER_TOKENS',
-          error: errorMessage,
-        },
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
+      return false;
     }
   },
   validate: async (runtime: IAgentRuntime) => {
@@ -313,17 +180,22 @@ export const transferAction: Action = {
         name: 'assistant',
         content: {
           text: "I'll help you transfer 1 ETH to 0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
-          action: 'EVM_TRANSFER_TOKENS',
+          action: 'SEND_TOKENS',
         },
       },
       {
         name: 'user',
         content: {
           text: 'Transfer 1 ETH to 0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
-          action: 'EVM_TRANSFER_TOKENS',
+          action: 'SEND_TOKENS',
         },
       },
     ],
   ],
-  similes: ['EVM_TRANSFER', 'EVM_SEND_TOKENS', 'EVM_TOKEN_TRANSFER', 'EVM_MOVE_TOKENS'],
+  similes: [
+    'EVM_TRANSFER',
+    'EVM_SEND_TOKENS',
+    'EVM_TOKEN_TRANSFER',
+    'EVM_MOVE_TOKENS',
+  ],
 };
