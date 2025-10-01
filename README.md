@@ -11,11 +11,11 @@ The EVM plugin provides comprehensive functionality for interacting with EVM-com
 - Multi-chain support with dynamic chain configuration
 - Native token transfers
 - Cross-chain token bridging via LiFi
-- Token swapping on supported DEXs
+- Token swapping on supported DEXs with automatic slippage adjustment
 - Wallet balance tracking
 - Custom RPC endpoint configuration
-- Automatic retry mechanisms
 - Comprehensive transaction management
+- DAO governance operations (propose, vote, queue, execute)
 
 ## Installation
 
@@ -240,6 +240,7 @@ bun test
    - TransferAction: Native token transfers
    - BridgeAction: Cross-chain transfers
    - SwapAction: Same-chain token swaps
+   - Governance Actions: Propose, vote, queue, and execute DAO proposals (available as separate exports)
 
 ## Future Enhancements
 
@@ -333,7 +334,6 @@ This plugin integrates with and builds upon several key technologies:
 - [Ethereum](https://ethereum.org/): Decentralized blockchain
 - [LiFi](https://lifi.io/): Cross-chain bridge and swap service
 - [viem](https://viem.sh/): Ethereum client library
-- [wagmi](https://wagmi.sh/): Ethereum client library
 
 Special thanks to:
 
@@ -345,7 +345,6 @@ For more information about EVM capabilities:
 - [Ethereum Documentation](https://ethereum.org/developers/)
 - [LiFi Documentation](https://lifi.io)
 - [viem Documentation](https://viem.sh)
-- [wagmi Documentation](https://wagmi.sh)
 
 ## License
 

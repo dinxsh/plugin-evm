@@ -53,15 +53,27 @@
         "required": true,
         "sensitive": true
       },
-      "ETHEREUM_PROVIDER_<CHAINNAME>": {
+      "ETHEREUM_PROVIDER_ETHEREUM": {
         "type": "string",
-        "description": "Custom RPC URL for the specified EVM chain (e.g., ETHEREUM_PROVIDER_MAINNET). Used when generating chain configurations.",
+        "description": "Custom RPC URL for Ethereum mainnet. For other chains, set ETHEREUM_PROVIDER_<CHAINNAME> (or EVM_PROVIDER_<CHAINNAME>) in your .env.",
         "required": false,
         "sensitive": false
       },
-      "EVM_PROVIDER_<CHAINNAME>": {
+      "ETHEREUM_PROVIDER_BASE": {
         "type": "string",
-        "description": "Custom RPC URL for the specified EVM chain (e.g., EVM_PROVIDER_BASE). Fallback option if ETHEREUM_PROVIDER_<CHAINNAME> is not provided.",
+        "description": "Custom RPC URL for Base mainnet. For other chains, set ETHEREUM_PROVIDER_<CHAINNAME> (or EVM_PROVIDER_<CHAINNAME>) in your .env.",
+        "required": false,
+        "sensitive": false
+      },
+      "ETHEREUM_PROVIDER_ARBITRUM": {
+        "type": "string",
+        "description": "Custom RPC URL for Arbitrum One. For other chains, set ETHEREUM_PROVIDER_<CHAINNAME> (or EVM_PROVIDER_<CHAINNAME>) in your .env.",
+        "required": false,
+        "sensitive": false
+      },
+      "ETHEREUM_PROVIDER_OPTIMISM": {
+        "type": "string",
+        "description": "Custom RPC URL for Optimism mainnet. For other chains, set ETHEREUM_PROVIDER_<CHAINNAME> (or EVM_PROVIDER_<CHAINNAME>) in your .env.",
         "required": false,
         "sensitive": false
       },
