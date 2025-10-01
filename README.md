@@ -44,13 +44,41 @@ By default, **Ethereum mainnet** is enabled. To enable additional chains, add th
 "settings": {
     "chains": {
         "evm": [
-            "base", "arbitrum", "iotex"
+            "base", "arbitrum", "optimism"
         ]
     }
 }
 ```
 
 Note: The chain names must match those in the viem/chains.
+
+#### Example: Base, Arbitrum, Optimism
+
+To enable these mainnets and make Base the default chain (first in the list), use:
+
+```json
+{
+  "settings": {
+    "chains": {
+      "evm": ["base", "arbitrum", "optimism"]
+    }
+  }
+}
+```
+
+Optional: set custom RPC URLs via environment variables:
+
+```env
+ETHEREUM_PROVIDER_BASE=https://mainnet.base.org
+ETHEREUM_PROVIDER_ARBITRUM=https://arb1.arbitrum.io/rpc
+ETHEREUM_PROVIDER_OPTIMISM=https://mainnet.optimism.io
+# or use the EVM_PROVIDER_<CHAINNAME> variants:
+# EVM_PROVIDER_BASE=...
+# EVM_PROVIDER_ARBITRUM=...
+# EVM_PROVIDER_OPTIMISM=...
+```
+
+The first entry in `settings.chains.evm` becomes the default chain for the wallet provider.
 
 ### Custom RPC URLs
 
