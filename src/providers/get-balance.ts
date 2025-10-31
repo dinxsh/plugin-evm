@@ -37,6 +37,11 @@ export const tokenBalanceProvider: Provider = {
   dynamic: true,
   get: async (runtime: IAgentRuntime, message: Memory): Promise<ProviderResult> => {
     try {
+
+      // don't waste LLM call when there's nothing to parse
+      if (!message.content.text) {
+        return { text: '', data: {}, values: {} };
+      }
       // Extract token and chain using XML format
       const prompt = tokenBalanceTemplate.replace('{{userMessage}}', message.content.text || '');
 
