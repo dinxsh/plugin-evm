@@ -107,7 +107,7 @@ export class WalletProvider {
     const cacheKey = path.join(this.cacheKey, 'walletBalances');
     const cachedData = await this.runtime.getCache<Record<SupportedChain, string>>(cacheKey);
     if (cachedData) {
-      elizaLogger.log(`Returning cached wallet balances`);
+      this.runtime.logger.log(`EVM - Returning cached wallet balances for evm/wallet`);
       return cachedData;
     }
 
@@ -369,14 +369,14 @@ export const evmWalletProvider: Provider = {
 
       // If service is not available, fall back to direct fetching
       if (!evmService) {
-        elizaLogger.warn('EVM service not found, falling back to direct fetching');
+        runtime.logger.warn('EVM service not found, falling back to direct fetching');
         return await directFetchWalletData(runtime, state);
       }
 
       // Get wallet data from the service
       const walletData = await (evmService as any).getCachedData();
       if (!walletData) {
-        elizaLogger.warn('No cached wallet data available, falling back to direct fetching');
+        runtime.logger.warn('No cached wallet data available, falling back to direct fetching');
         return await directFetchWalletData(runtime, state);
       }
 
