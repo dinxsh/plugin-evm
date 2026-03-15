@@ -30,9 +30,105 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import * as viemChains from 'viem/chains';
+import { GoldRushClient } from '@covalenthq/client-sdk';
 
 import { EVM_SERVICE_NAME } from '../constants';
 import type { SupportedChain } from '../types';
+
+// Mapping from viem chain names to GoldRush chain names
+const CHAIN_MAP: Record<string, string> = {
+  mainnet: 'eth-mainnet',
+  base: 'base-mainnet',
+  arbitrum: 'arbitrum-mainnet',
+  optimism: 'optimism-mainnet',
+  polygon: 'matic-mainnet',
+  bsc: 'bsc-mainnet',
+  avalanche: 'avalanche-mainnet',
+  fantom: 'fantom-mainnet',
+  gnosis: 'gnosis-mainnet',
+  celo: 'celo-mainnet',
+  moonbeam: 'moonbeam-mainnet',
+  moonriver: 'moonriver-mainnet',
+  cronos: 'cronos-mainnet',
+  klaytn: 'klaytn-mainnet',
+  aurora: 'aurora-mainnet',
+  linea: 'linea-mainnet',
+  scroll: 'scroll-mainnet',
+  mantle: 'mantle-mainnet',
+  zksync: 'zksync-mainnet',
+  polygonZkEvm: 'polygon-zkevm-mainnet',
+  arbitrumNova: 'arbitrum-nova-mainnet',
+};
+
+const getMultiChainBalances = async (address: string, chains: string[], apiKey: string) => {
+  const client = new GoldRushClient(apiKey);
+
+  const results = await Promise.allSettled(
+    chains.map(async (chain) => {
+      const goldrushChain = CHAIN_MAP[chain];
+      if (!goldrushChain) return null;
+
+      const resp = await client.BalanceService.getTokenBalancesForWalletAddress(
+        goldrushChain,
+        address,
+        { quoteCurrency: 'USD', noSpam: true }
+      );
+
+      return {
+        chain: goldrushChain,
+        items: resp.data?.items ?? [],
+        totalUSD: (resp.data?.items ?? []).reduce(
+          (sum: number, item: any) => sum + (item.quote ?? 0),
+          0
+        ),
+      };
+    })
+  );
+
+  return results
+    .filter((r) => r.status === 'fulfilled' && r.value !== null)
+    .map((r) => (r as PromiseFulfilledResult<any>).value);
+};
+
+async function buildGoldRushText(
+  address: string,
+  chainNames: string[],
+  apiKey: string
+): Promise<string> {
+  try {
+    const chainResults = await getMultiChainBalances(address, chainNames, apiKey);
+
+    if (!chainResults.length) return '';
+
+    const lines: string[] = ['\nToken Holdings (via GoldRush):'];
+    let totalPortfolioUSD = 0;
+
+    for (const result of chainResults) {
+      for (const item of result.items) {
+        if (!item.balance || item.balance === '0') continue;
+        const symbol = item.contract_ticker_symbol ?? '???';
+        const decimals = item.contract_decimals ?? 18;
+        const balance = formatUnits(BigInt(item.balance), decimals);
+        const formattedBalance = Number(balance).toLocaleString('en-US', {
+          maximumFractionDigits: 4,
+        });
+        const usdValue = item.quote ?? 0;
+        const formattedUSD = `$${usdValue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+        lines.push(`${symbol} (${result.chain}): ${formattedBalance} ${symbol} — ${formattedUSD}`);
+        totalPortfolioUSD += usdValue;
+      }
+    }
+
+    const formattedTotal = `$${totalPortfolioUSD.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+    lines.push(`Total Portfolio Value: ${formattedTotal}`);
+    lines.push('\nPowered by GoldRush (goldrush.dev) — 100+ chains');
+
+    return lines.join('\n');
+  } catch (error) {
+    elizaLogger.error('Error fetching GoldRush balances:', error);
+    return '';
+  }
+}
 
 export class WalletProvider {
   private cacheKey = 'evm/wallet';
@@ -367,37 +463,56 @@ export const evmWalletProvider: Provider = {
       // Get the EVM service
       const evmService = runtime.getService(EVM_SERVICE_NAME);
 
+      let result: ProviderResult;
+
       // If service is not available, fall back to direct fetching
       if (!evmService) {
         runtime.logger.warn('EVM service not found, falling back to direct fetching');
-        return await directFetchWalletData(runtime, state);
+        result = await directFetchWalletData(runtime, state);
+      } else {
+        // Get wallet data from the service
+        const walletData = await (evmService as any).getCachedData();
+        if (!walletData) {
+          runtime.logger.warn('No cached wallet data available, falling back to direct fetching');
+          result = await directFetchWalletData(runtime, state);
+        } else {
+          const agentName = state?.agentName || 'The agent';
+
+          // Create a text representation of all chain balances
+          const balanceText = walletData.chains
+            .map((chain: any) => `${chain.name}: ${chain.balance} ${chain.symbol}`)
+            .join('\n');
+
+          result = {
+            text: `${agentName}'s EVM Wallet Address: ${walletData.address}\n\nBalances:\n${balanceText}`,
+            data: {
+              address: walletData.address,
+              chains: walletData.chains,
+            },
+            values: {
+              address: walletData.address,
+              chains: JSON.stringify(walletData.chains),
+            },
+          };
+        }
       }
 
-      // Get wallet data from the service
-      const walletData = await (evmService as any).getCachedData();
-      if (!walletData) {
-        runtime.logger.warn('No cached wallet data available, falling back to direct fetching');
-        return await directFetchWalletData(runtime, state);
+      // Optionally enrich with GoldRush multi-chain token balances
+      const goldRushApiKey = runtime.getSetting('GOLDRUSH_API_KEY');
+      if (goldRushApiKey && result.data?.address) {
+        const chains = genChainsFromRuntime(runtime);
+        const chainNames = Object.keys(chains);
+        const goldRushText = await buildGoldRushText(
+          result.data.address as string,
+          chainNames,
+          goldRushApiKey
+        );
+        if (goldRushText) {
+          result = { ...result, text: result.text + goldRushText };
+        }
       }
 
-      const agentName = state?.agentName || 'The agent';
-
-      // Create a text representation of all chain balances
-      const balanceText = walletData.chains
-        .map((chain: any) => `${chain.name}: ${chain.balance} ${chain.symbol}`)
-        .join('\n');
-
-      return {
-        text: `${agentName}'s EVM Wallet Address: ${walletData.address}\n\nBalances:\n${balanceText}`,
-        data: {
-          address: walletData.address,
-          chains: walletData.chains,
-        },
-        values: {
-          address: walletData.address,
-          chains: JSON.stringify(walletData.chains),
-        },
-      };
+      return result;
     } catch (error) {
       console.error('Error in EVM wallet provider:', error);
       return {

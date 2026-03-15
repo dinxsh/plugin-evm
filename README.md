@@ -34,6 +34,12 @@ EVM_PRIVATE_KEY=your-private-key-here
 # Optional - Custom RPC URLs
 EVM_PROVIDER_URL=https://your-custom-mainnet-rpc-url
 ETHEREUM_PROVIDER_<CHAIN_NAME>=https://your-custom-rpc-url
+
+# Optional - GoldRush API for multi-chain token balances
+# When set, the wallet provider enriches agent context with full token
+# holdings across all configured chains (USD values, spam filtering).
+# Get your free API key at https://goldrush.dev
+GOLDRUSH_API_KEY=your_goldrush_api_key
 ```
 
 ### Chain Configuration
