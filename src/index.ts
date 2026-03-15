@@ -1,6 +1,7 @@
 export * from './actions/bridge';
 export * from './actions/swap';
 export * from './actions/transfer';
+export * from './actions/getTokenInfo';
 export * from './providers/wallet';
 export * from './providers/get-balance';
 export * from './service';
@@ -10,6 +11,7 @@ import type { Plugin, IAgentRuntime } from '@elizaos/core';
 import { bridgeAction } from './actions/bridge';
 import { swapAction } from './actions/swap';
 import { transferAction } from './actions/transfer';
+import { getTokenInfoAction } from './actions/getTokenInfo';
 import { evmWalletProvider } from './providers/wallet';
 import { tokenBalanceProvider } from './providers/get-balance';
 import { EVMService } from './service';
@@ -21,7 +23,7 @@ export const evmPlugin: Plugin = {
   evaluators: [],
   services: [EVMService],
   actions: [
-    transferAction, bridgeAction, swapAction
+    transferAction, bridgeAction, swapAction, getTokenInfoAction,
   ],
   init: async (_, runtime: IAgentRuntime) => {
 
