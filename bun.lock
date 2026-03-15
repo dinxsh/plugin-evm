@@ -6,6 +6,7 @@
       "name": "@elizaos/plugin-evm",
       "dependencies": {
         "@covalenthq/client-sdk": "^3.0.5",
+        "@covalenthq/goldrush-enhanced-spam-lists": "^0.0.1",
         "@elizaos/core": "^1.0.8",
         "@lifi/data-types": "5.15.5",
         "@lifi/sdk": "^3.7.9",
@@ -42,6 +43,8 @@
     "@cfworker/json-schema": ["@cfworker/json-schema@4.1.1", "", {}, "sha512-gAmrUZSGtKc3AiBL71iNWxDsyUC5uMaKKGdvzYsBoTW/xi42JQHl7eKV2OYzCUqvc+D2RCcf7EXY2iCyFIk6og=="],
 
     "@covalenthq/client-sdk": ["@covalenthq/client-sdk@3.0.5", "", { "dependencies": { "big.js": "^6.2.1", "graphql-ws": "^6.0.5", "graphqurl": "^1.0.3" } }, "sha512-i2tilM2PQQvRU6HmVi0ltANrMwnPWLNyMx6BSMlI27dL5oItS193SXdrw3AjIlrACcmvQjmVkvt7lvsntEOsww=="],
+
+    "@covalenthq/goldrush-enhanced-spam-lists": ["@covalenthq/goldrush-enhanced-spam-lists@0.0.1", "", { "dependencies": { "isomorphic-fetch": "^3.0.0", "js-yaml": "^4.1.0" } }, "sha512-s7/CyhpmQlWwx36i8TBGocfzb+rzpKMPNqVIN1N1p72sHLGthIkwYmQUTfZsOSZukBb+RwW74qpZYGMWaDoW+g=="],
 
     "@cronvel/get-pixels": ["@cronvel/get-pixels@3.4.1", "", { "dependencies": { "jpeg-js": "^0.4.4", "ndarray": "^1.0.19", "ndarray-pack": "^1.1.1", "node-bitmap": "0.0.1", "omggif": "^1.0.10", "pngjs": "^6.0.0" } }, "sha512-gB5C5nDIacLUdsMuW8YsM9SzK3vaFANe4J11CVXpovpy7bZUGrcJKmc6m/0gWG789pKr6XSZY2aEetjFvSRw5g=="],
 

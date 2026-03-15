@@ -5,6 +5,7 @@ import {
   type Memory,
   ModelType,
   type State,
+  elizaLogger,
   parseKeyValueXml,
   composePromptFromState,
 } from '@elizaos/core';
@@ -13,12 +14,30 @@ import { type Hex, formatEther, parseEther } from 'viem';
 import { type WalletProvider, initWalletProvider } from '../providers/wallet';
 import { transferTemplate } from '../templates';
 import type { Transaction, TransferParams } from '../types';
+import { checkTokenSpam } from '../utils/spamCheck';
 
 // Exported for tests
 export class TransferAction {
   constructor(private walletProvider: WalletProvider) {}
 
   async transfer(params: TransferParams): Promise<Transaction> {
+    // Optional pre-transfer spam check for ERC20 token addresses
+    const apiKey = this.walletProvider.runtime?.getSetting('GOLDRUSH_API_KEY');
+    const tokenAddress = params.token;
+    if (apiKey && tokenAddress && tokenAddress.startsWith('0x') && tokenAddress.length === 42) {
+      const spamResult = await checkTokenSpam(tokenAddress, String(params.fromChain), apiKey);
+      if (spamResult.shouldBlock) {
+        throw new Error(
+          `Transfer blocked: ${spamResult.reason}. Token ${tokenAddress} is flagged as HIGH risk spam.`
+        );
+      }
+      if (spamResult.risk === 'MEDIUM') {
+        elizaLogger.warn(
+          `Spam warning: ${spamResult.reason} for token ${tokenAddress}`
+        );
+      }
+    }
+
     // Normalize empty or invalid data field to '0x'
     if (!params.data || params.data === '0x') {
       params.data = '0x';

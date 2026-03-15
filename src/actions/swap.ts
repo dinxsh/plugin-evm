@@ -21,6 +21,7 @@ import { type WalletProvider, initWalletProvider } from '../providers/wallet';
 import { swapTemplate } from '../templates';
 import type { SwapParams, SwapQuote, Transaction } from '../types';
 import type { BebopRoute } from '../types/index';
+import { checkTokenSpam } from '../utils/spamCheck';
 
 export { swapTemplate };
 
@@ -134,6 +135,18 @@ export class SwapAction {
       fromToken: resolvedFromToken as Address,
       toToken: resolvedToToken as Address,
     };
+
+    // Optional pre-swap spam check on the destination token
+    const apiKey = this.walletProvider.runtime?.getSetting('GOLDRUSH_API_KEY');
+    if (apiKey && resolvedToToken !== '0x0000000000000000000000000000000000000000') {
+      const spamResult = await checkTokenSpam(resolvedToToken, String(params.chain), apiKey);
+      if (spamResult.shouldBlock) {
+        throw new Error(`Swap blocked: ${spamResult.reason}. Token ${resolvedToToken} is flagged as HIGH risk spam.`);
+      }
+      if (spamResult.risk === 'MEDIUM') {
+        elizaLogger.warn(`Spam warning: ${spamResult.reason} for token ${resolvedToToken}`);
+      }
+    }
 
     // Try swap with progressively higher slippage if needed
     const slippageLevels = [0.01, 0.015, 0.02]; // 1%, 1.5%, 2%
